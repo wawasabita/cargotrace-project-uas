@@ -10,4 +10,4 @@
 | Nominatim | Geocoding | OSM usage policy: identifying User-Agent, results cached, low request rate |
 | Open-Meteo | Weather data | CC BY 4.0, free for non-commercial use |
 
-Code written with the help of AI assistance was reviewed, tested and is explained by the team members. No third-party repository was copied.
+Code written with the help of AI assistance was reviewed, tested and is explained by the author. No third-party repository was copied.
