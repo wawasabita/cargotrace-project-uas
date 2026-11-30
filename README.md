@@ -57,7 +57,7 @@ Controllers only handle HTTP (validation through Form Requests, authorization, r
 Requirements: PHP 8.3+, Composer, Node 20+, MySQL 8+ (XAMPP works).
 
 ```bash
-git clone <your-repository-url> cargotrace
+git clone https://github.com/wawasabita/cargotrace-project-uas.git cargotrace
 cd cargotrace
 composer install
 cp .env.example .env
