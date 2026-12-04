@@ -17,6 +17,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-master-data', fn (User $user) => $user->isAdmin());
         Gate::define('view-master-data', fn (User $user) => $user->isStaff());
         Gate::define('manage-users', fn (User $user) => $user->isAdmin());
+        Gate::define('manage-settings', fn (User $user) => $user->isAdmin());
         Gate::define('view-audit-logs', fn (User $user) => $user->isAdmin());
     }
 }

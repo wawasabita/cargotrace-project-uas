@@ -5,6 +5,8 @@ erDiagram
     users ||--o{ shipments : "customer_id (has many)"
     users ||--o{ shipments : "created_by"
     carriers ||--o{ shipments : has
+    route_corridors ||--o{ shipments : "corridor_id (optional)"
+    route_corridors ||--o{ route_corridors : "detour_corridor_id"
     locations ||--o{ shipments : "origin_id"
     locations ||--o{ shipments : "destination_id"
     shipments ||--|{ shipment_items : contains
@@ -15,6 +17,7 @@ erDiagram
     users ||--o{ notifications : receives
     shipments ||--o{ notifications : "about (optional)"
     users ||--o{ audit_logs : performs
+    users ||--o{ settings : "updated_by"
 ```
 
 ## Cardinality and design decisions
@@ -28,4 +31,6 @@ erDiagram
 - **audit_logs**: stores actor, action, entity type and id, old and new values (JSON). `entity_type/entity_id` is a loose reference so logs survive deletion of the entity.
 - **Soft delete** is used only on `shipments`, because history, exceptions and audit records must remain consistent after a shipment is "deleted".
 - **Denormalised delay fields** on `shipments` (`is_delayed`, `delay_hours`, `delay_severity`) are recalculated by `EtaService` whenever the ETA changes. This keeps filtering and dashboard queries simple and indexed.
-- **Unique constraints**: `shipment_number`, `carriers.name`, `carriers.code`, `locations.code`, `users.email`.
+- **Multi-modal & corridor routing (`route_corridors`)**: shipments store `transport_mode` (`sea`, `air`, `land`, `multimodal`), `vehicle_name`, `voyage_number`, and optional `corridor_id`. Corridors hold ordered waypoints and an optional `detour_corridor_id` fallback when marked `BLOCKED`.
+- **Runtime delay rules (`settings`)**: stores editable threshold overrides (`delay_low_max_hours`, `delay_threshold_hours`) managed by Admins, falling back to `config/cargotrace.php` defaults when unset.
+- **Unique constraints**: `shipment_number`, `carriers.name`, `carriers.code`, `route_corridors.code`, `locations.code`, `settings.key`, `users.email`.

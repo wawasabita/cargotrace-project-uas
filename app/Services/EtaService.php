@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\Severity;
 use App\Enums\ShipmentStatus;
+use App\Models\Setting;
 use App\Models\Shipment;
 
 class EtaService
@@ -12,17 +13,40 @@ class EtaService
     {
     }
 
+    /**
+     * @return array{low_max_hours: float, threshold_hours: float}
+     */
+    public function activeThresholds(): array
+    {
+        $saved = Setting::getMany(['delay_low_max_hours', 'delay_threshold_hours']);
+
+        $lowMax = isset($saved['delay_low_max_hours']) && is_numeric($saved['delay_low_max_hours'])
+            ? (float) $saved['delay_low_max_hours']
+            : (float) config('cargotrace.delay.low_max_hours');
+
+        $threshold = isset($saved['delay_threshold_hours']) && is_numeric($saved['delay_threshold_hours'])
+            ? (float) $saved['delay_threshold_hours']
+            : (float) config('cargotrace.delay.threshold_hours');
+
+        return [
+            'low_max_hours' => $lowMax,
+            'threshold_hours' => max($lowMax, $threshold),
+        ];
+    }
+
     public function severityFor(float $delayHours): ?Severity
     {
         if ($delayHours <= 0) {
             return null;
         }
 
-        if ($delayHours <= (float) config('cargotrace.delay.low_max_hours')) {
+        ['low_max_hours' => $lowMax, 'threshold_hours' => $threshold] = $this->activeThresholds();
+
+        if ($delayHours <= $lowMax) {
             return Severity::Low;
         }
 
-        if ($delayHours <= (float) config('cargotrace.delay.threshold_hours')) {
+        if ($delayHours <= $threshold) {
             return Severity::Medium;
         }
 
@@ -31,8 +55,7 @@ class EtaService
 
     public function calculate(Shipment $shipment): array
     {
-        $lowMax = (float) config('cargotrace.delay.low_max_hours');
-        $threshold = (float) config('cargotrace.delay.threshold_hours');
+        ['low_max_hours' => $lowMax, 'threshold_hours' => $threshold] = $this->activeThresholds();
         $expected = $shipment->expected_arrival_at;
         $delivered = $shipment->status === ShipmentStatus::Delivered;
         $compared = $delivered ? $shipment->actual_arrival_at : $shipment->estimated_arrival_at;
