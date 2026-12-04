@@ -15,6 +15,10 @@ class ShipmentResource extends JsonResource
             'reference_number' => $this->reference_number,
             'status' => $this->status->value,
             'allowed_next_statuses' => array_map(fn ($s) => $s->value, $this->status->allowedNext()),
+            'transport_mode' => $this->resolvedTransportMode()->value,
+            'transport_label' => $this->resolvedTransportMode()->label(),
+            'vehicle_name' => $this->vehicle_name,
+            'voyage_number' => $this->voyage_number,
             'cargo_type' => $this->cargo_type,
             'weight_kg' => $this->weight_kg,
             'volume_cbm' => $this->volume_cbm,
@@ -32,6 +36,7 @@ class ShipmentResource extends JsonResource
                 'name' => $this->customer->name,
             ]),
             'carrier' => new CarrierResource($this->whenLoaded('carrier')),
+            'corridor' => $this->whenLoaded('corridor', fn () => $this->corridor ? new CorridorResource($this->corridor) : null),
             'origin' => new LocationResource($this->whenLoaded('origin')),
             'destination' => new LocationResource($this->whenLoaded('destination')),
             'items' => $this->whenLoaded('items', fn () => $this->items->map(fn ($item) => [

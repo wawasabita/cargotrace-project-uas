@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\TransportMode;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -20,6 +21,10 @@ class UpdateShipmentRequest extends FormRequest
             'reference_number' => ['sometimes', 'nullable', 'string', 'max:50'],
             'customer_id' => ['sometimes', 'required', Rule::exists('users', 'id')->where('role', 'customer')],
             'carrier_id' => ['sometimes', 'required', Rule::exists('carriers', 'id')->where('is_active', true)],
+            'transport_mode' => ['sometimes', 'required', Rule::enum(TransportMode::class)],
+            'vehicle_name' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'voyage_number' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'corridor_id' => ['sometimes', 'nullable', 'exists:route_corridors,id'],
             'origin_id' => ['sometimes', 'required', 'exists:locations,id'],
             'destination_id' => ['sometimes', 'required', 'exists:locations,id'],
             'cargo_type' => ['sometimes', 'required', 'string', 'max:100'],

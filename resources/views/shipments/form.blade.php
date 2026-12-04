@@ -13,12 +13,15 @@
         <x-field name="reference_number" label="Reference number (optional)" :value="$shipment->reference_number" :required="false" />
         <x-select name="customer_id" label="Customer" :options="$customers" :value="$shipment->customer_id" placeholder="Select customer" />
         <x-select name="carrier_id" label="Carrier" :options="$carriers" :value="$shipment->carrier_id" placeholder="Select carrier" />
+        <x-select name="transport_mode" label="Transport mode" :options="$modes" :value="$shipment->transport_mode?->value ?? 'sea'" />
+        <x-field name="vehicle_name" label="Vessel / flight / truck name (optional)" :value="$shipment->vehicle_name" :required="false" />
+        <x-field name="voyage_number" label="Voyage / flight / trip no. (optional)" :value="$shipment->voyage_number" :required="false" />
+        <x-select name="corridor_id" label="Route corridor (optional)" :options="$corridors" :value="$shipment->corridor_id" placeholder="Direct / automatic lane" :required="false" />
         <x-select name="origin_id" label="Origin" :options="$locations" :value="$shipment->origin_id" placeholder="Select origin" />
         <x-select name="destination_id" label="Destination" :options="$locations" :value="$shipment->destination_id" placeholder="Select destination" />
         <x-field name="cargo_type" label="Cargo type" :value="$shipment->cargo_type" />
         <x-field name="weight_kg" label="Weight (kg)" type="number" step="0.01" :value="$shipment->weight_kg" />
         <x-field name="volume_cbm" label="Volume (CBM)" type="number" step="0.01" :value="$shipment->volume_cbm" />
-        <div></div>
         <x-field name="expected_departure_at" label="Expected departure (UTC)" type="datetime-local" :value="$shipment->expected_departure_at?->format('Y-m-d\TH:i')" />
         <x-field name="expected_arrival_at" label="Expected arrival (UTC)" type="datetime-local" :value="$shipment->expected_arrival_at?->format('Y-m-d\TH:i')" />
     </div>

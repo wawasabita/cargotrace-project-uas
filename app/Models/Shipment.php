@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Severity;
 use App\Enums\ShipmentStatus;
+use App\Enums\TransportMode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +16,8 @@ class Shipment extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'reference_number', 'customer_id', 'carrier_id', 'origin_id', 'destination_id',
+        'reference_number', 'customer_id', 'carrier_id', 'transport_mode', 'vehicle_name', 'voyage_number',
+        'corridor_id', 'origin_id', 'destination_id',
         'cargo_type', 'weight_kg', 'volume_cbm', 'expected_departure_at', 'expected_arrival_at',
     ];
 
@@ -23,6 +25,7 @@ class Shipment extends Model
     {
         return [
             'status' => ShipmentStatus::class,
+            'transport_mode' => TransportMode::class,
             'delay_severity' => Severity::class,
             'expected_departure_at' => 'datetime',
             'expected_arrival_at' => 'datetime',
@@ -58,6 +61,16 @@ class Shipment extends Model
     public function destination(): BelongsTo
     {
         return $this->belongsTo(Location::class, 'destination_id');
+    }
+
+    public function corridor(): BelongsTo
+    {
+        return $this->belongsTo(RouteCorridor::class, 'corridor_id');
+    }
+
+    public function resolvedTransportMode(): TransportMode
+    {
+        return $this->transport_mode ?? TransportMode::Sea;
     }
 
     public function items(): HasMany
@@ -123,6 +136,7 @@ class Shipment extends Model
                 });
             })
             ->when($filters['status'] ?? null, fn (Builder $q, $v) => $q->where('status', $v))
+            ->when($filters['transport_mode'] ?? null, fn (Builder $q, $v) => $q->where('transport_mode', $v))
             ->when($filters['carrier_id'] ?? null, fn (Builder $q, $v) => $q->where('carrier_id', $v))
             ->when($filters['origin_id'] ?? null, fn (Builder $q, $v) => $q->where('origin_id', $v))
             ->when($filters['destination_id'] ?? null, fn (Builder $q, $v) => $q->where('destination_id', $v))

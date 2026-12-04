@@ -4,10 +4,12 @@ use App\Http\Controllers\Api\GeoController;
 use App\Http\Controllers\Web\AuditLogController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\CarrierController;
+use App\Http\Controllers\Web\CorridorController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\ExceptionController;
 use App\Http\Controllers\Web\LocationController;
 use App\Http\Controllers\Web\NotificationController;
+use App\Http\Controllers\Web\SettingController;
 use App\Http\Controllers\Web\ShipmentController;
 use App\Http\Controllers\Web\TrackingController;
 use App\Http\Controllers\Web\UserController;
@@ -41,11 +43,14 @@ Route::middleware('auth')->group(function () {
         Route::get('geocode', [GeoController::class, 'geocode'])->name('geocode');
         Route::resource('carriers', CarrierController::class)->except(['show', 'create']);
         Route::resource('locations', LocationController::class)->except(['show', 'create']);
+        Route::resource('corridors', CorridorController::class)->except(['show', 'create', 'edit']);
     });
 
     Route::middleware('role:admin')->group(function () {
         Route::get('users', [UserController::class, 'index'])->name('users.index');
         Route::patch('users/{user}', [UserController::class, 'update'])->name('users.update');
         Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit.index');
+        Route::get('settings', [SettingController::class, 'edit'])->name('settings.edit');
+        Route::patch('settings', [SettingController::class, 'update'])->name('settings.update');
     });
 });

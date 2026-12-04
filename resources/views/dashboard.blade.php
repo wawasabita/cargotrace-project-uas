@@ -1,5 +1,8 @@
 @extends('layouts.app')
 @section('title', 'Dashboard')
+@push('head')
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+@endpush
 @section('content')
 @php
     $t = $metrics['totals'];
@@ -12,7 +15,7 @@
         <p class="text-sm text-slate-500">All figures are calculated from the database.</p>
     </div>
     <div class="rounded-md bg-sky-50 px-3 py-2 text-xs text-sky-800">
-        {{ $group['name'] }} · {{ $group['route'] }} · delay threshold {{ $delay['threshold_hours'] }} h · KPI: {{ $group['kpi'] }}
+        {{ $group['name'] }} · {{ $group['route'] }} · low ≤ {{ $delay['low_max_hours'] }} h · threshold {{ $delay['threshold_hours'] }} h · KPI: {{ $group['kpi'] }}
     </div>
 </div>
 
@@ -46,6 +49,52 @@
     @endforeach
 </div>
 
+<div class="mt-6 rounded-lg border border-slate-200 bg-white p-4">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h2 class="font-semibold">Global route visibility</h2>
+            <p class="text-xs text-slate-500">Active multi-modal shipments across sea, air, and road corridors with parallel lane separation.</p>
+        </div>
+        <div id="mapModeFilters" class="flex flex-wrap items-center gap-1.5 text-xs">
+            <button type="button" data-mode-filter="all" class="rounded-md border border-sky-700 bg-sky-700 px-2.5 py-1 font-medium text-white hover:bg-sky-800">All</button>
+            <button type="button" data-mode-filter="sea" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-600 hover:bg-slate-50">Sea</button>
+            <button type="button" data-mode-filter="air" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-600 hover:bg-slate-50">Air</button>
+            <button type="button" data-mode-filter="land" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-600 hover:bg-slate-50">Road</button>
+            <button type="button" data-mode-filter="multimodal" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-600 hover:bg-slate-50">Multimodal</button>
+            <button type="button" data-mode-filter="delayed" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-600 hover:bg-slate-50">Delayed / Detour</button>
+        </div>
+    </div>
+
+    @if(! empty($mapData['advisories']))
+        <div class="mb-3 space-y-1.5">
+            @foreach($mapData['advisories'] as $adv)
+                @php($blocked = $adv['status'] === 'BLOCKED')
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-xs {{ $blocked ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-amber-200 bg-amber-50 text-amber-900' }}">
+                    <div>
+                        <span class="font-semibold">{{ $adv['status'] }} · {{ $adv['name'] }} ({{ $adv['code'] }}):</span>
+                        <span>{{ $adv['advisory'] }}</span>
+                        @if($blocked && $adv['detour_name'])
+                            <span class="font-medium">Active detour: {{ $adv['detour_name'] }}@if($adv['extra_hours'] > 0) (+{{ $adv['extra_hours'] }}h)@endif.</span>
+                        @endif
+                    </div>
+                    @if(auth()->user()->isStaff())
+                        <a href="{{ route('corridors.index') }}" class="underline">Manage corridors</a>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+    @endif
+
+    <div id="globalMap" class="h-96 w-full rounded-md border border-slate-100"></div>
+
+    <div class="mt-2.5 flex flex-wrap items-center gap-4 text-xs text-slate-500">
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-sky-700"></span> On schedule</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-amber-600"></span> Detoured corridor</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-rose-600"></span> Delayed</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-emerald-600"></span> Delivered</span>
+    </div>
+</div>
+
 <div class="mt-6 grid gap-4 md:grid-cols-2">
     <div class="rounded-lg border border-slate-200 bg-white p-4">
         <h2 class="mb-3 font-semibold">Shipments by status</h2>
@@ -62,18 +111,27 @@
     <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
             <thead class="text-xs uppercase text-slate-500">
-                <tr><th class="py-2">Shipment</th><th>Route</th><th>Status</th><th>Delay</th></tr>
+                <tr><th class="py-2">Shipment</th><th>Mode</th><th>Route</th><th>Status</th><th>Delay</th></tr>
             </thead>
             <tbody>
             @forelse($metrics['recent_shipments'] as $s)
                 <tr class="border-t border-slate-100">
                     <td class="py-2"><a class="text-sky-700 underline" href="{{ route('shipments.show', $s['id']) }}">{{ $s['shipment_number'] }}</a></td>
+                    <td>
+                        <div class="inline-flex items-center gap-1.5 text-slate-700">
+                            <x-mode-icon :mode="$s['transport_mode'] ?? 'sea'" />
+                            <span>{{ $s['transport_label'] ?? 'Sea' }}</span>
+                        </div>
+                        @if(! empty($s['vehicle_name']))
+                            <div class="text-xs text-slate-400">{{ $s['vehicle_name'] }}</div>
+                        @endif
+                    </td>
                     <td>{{ $s['route'] }}</td>
                     <td><x-status-badge :status="$s['status']" /></td>
                     <td>@if($s['is_delayed'])<x-severity-badge :severity="$s['delay_severity']" />@else<span class="text-slate-400">On time</span>@endif</td>
                 </tr>
             @empty
-                <tr><td colspan="4" class="py-4 text-slate-500">No shipments yet.</td></tr>
+                <tr><td colspan="5" class="py-4 text-slate-500">No shipments yet.</td></tr>
             @endforelse
             </tbody>
         </table>
@@ -82,10 +140,18 @@
 @endsection
 
 @push('scripts')
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
     const byStatus = @json($metrics['by_status']);
     const byCarrier = @json($metrics['by_carrier']);
+    const globalMapPayload = @json($mapData);
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.CargoTraceMaps) {
+            window.CargoTraceMaps.initGlobalMap('globalMap', globalMapPayload, '#mapModeFilters');
+        }
+    });
 
     new Chart(document.getElementById('statusChart'), {
         type: 'doughnut',

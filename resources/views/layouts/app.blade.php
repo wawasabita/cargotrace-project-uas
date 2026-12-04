@@ -14,18 +14,22 @@
         <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
             <a href="{{ route('dashboard') }}" class="text-lg font-bold text-sky-700">CargoTrace</a>
             <nav class="flex flex-wrap gap-4 text-sm font-medium text-slate-600">
-                <a href="{{ route('dashboard') }}" class="hover:text-sky-700">Dashboard</a>
-                <a href="{{ route('shipments.index') }}" class="hover:text-sky-700">Shipments</a>
+                <a href="{{ route('dashboard') }}" class="hover:text-sky-700 {{ request()->routeIs('dashboard') ? 'text-sky-700 font-semibold' : '' }}">Dashboard</a>
+                <a href="{{ route('shipments.index') }}" class="hover:text-sky-700 {{ request()->routeIs('shipments.*') ? 'text-sky-700 font-semibold' : '' }}">Shipments</a>
                 @if(auth()->user()->isStaff())
-                    <a href="{{ route('exceptions.index') }}" class="hover:text-sky-700">Exceptions</a>
-                    <a href="{{ route('carriers.index') }}" class="hover:text-sky-700">Carriers</a>
-                    <a href="{{ route('locations.index') }}" class="hover:text-sky-700">Locations</a>
+                    <a href="{{ route('exceptions.index') }}" class="hover:text-sky-700 {{ request()->routeIs('exceptions.*') ? 'text-sky-700 font-semibold' : '' }}">Exceptions</a>
+                    <a href="{{ route('corridors.index') }}" class="hover:text-sky-700 {{ request()->routeIs('corridors.*') ? 'text-sky-700 font-semibold' : '' }}">Corridors</a>
+                    <a href="{{ route('carriers.index') }}" class="hover:text-sky-700 {{ request()->routeIs('carriers.*') ? 'text-sky-700 font-semibold' : '' }}">Carriers</a>
+                    <a href="{{ route('locations.index') }}" class="hover:text-sky-700 {{ request()->routeIs('locations.*') ? 'text-sky-700 font-semibold' : '' }}">Locations</a>
                 @endif
                 @can('manage-users')
-                    <a href="{{ route('users.index') }}" class="hover:text-sky-700">Users</a>
+                    <a href="{{ route('users.index') }}" class="hover:text-sky-700 {{ request()->routeIs('users.*') ? 'text-sky-700 font-semibold' : '' }}">Users</a>
+                @endcan
+                @can('manage-settings')
+                    <a href="{{ route('settings.edit') }}" class="hover:text-sky-700 {{ request()->routeIs('settings.*') ? 'text-sky-700 font-semibold' : '' }}">Settings</a>
                 @endcan
                 @can('view-audit-logs')
-                    <a href="{{ route('audit.index') }}" class="hover:text-sky-700">Audit log</a>
+                    <a href="{{ route('audit.index') }}" class="hover:text-sky-700 {{ request()->routeIs('audit.*') ? 'text-sky-700 font-semibold' : '' }}">Audit log</a>
                 @endcan
             </nav>
             <div class="ml-auto flex items-center gap-4 text-sm">

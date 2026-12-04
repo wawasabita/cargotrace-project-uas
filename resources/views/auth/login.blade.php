@@ -14,8 +14,32 @@
         <button type="submit" class="w-full rounded-md bg-sky-700 px-4 py-2 font-semibold text-white hover:bg-sky-800">Log in</button>
     </form>
     <p class="mt-4 text-sm text-slate-500">Customer without an account? <a href="{{ route('register') }}" class="text-sky-700 underline">Register</a></p>
-    <div class="mt-6 rounded-md bg-slate-50 p-3 text-xs text-slate-500">
-        Demo accounts (password: <code>password</code>): admin@cargotrace.test, operator@cargotrace.test, customer@cargotrace.test
+    <div class="mt-6 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+        <div class="mb-2 font-medium text-slate-700">Quick fill demo accounts (password: <code>password</code>)</div>
+        <div class="flex flex-wrap gap-2">
+            @foreach([
+                ['Admin', 'admin@cargotrace.test'],
+                ['Operator', 'operator@cargotrace.test'],
+                ['Customer', 'customer@cargotrace.test'],
+            ] as [$roleLabel, $email])
+                <button type="button"
+                        data-fill-email="{{ $email }}"
+                        class="rounded border border-slate-300 bg-white px-2.5 py-1 text-slate-700 hover:border-sky-600 hover:text-sky-700">
+                    {{ $roleLabel }}
+                </button>
+            @endforeach
+        </div>
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.querySelectorAll('[data-fill-email]').forEach((button) => {
+        button.addEventListener('click', () => {
+            document.getElementById('email').value = button.getAttribute('data-fill-email');
+            document.getElementById('password').value = 'password';
+        });
+    });
+</script>
+@endpush

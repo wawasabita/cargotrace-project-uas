@@ -6,15 +6,18 @@ use App\Enums\ExceptionStatus;
 use App\Enums\ExceptionType;
 use App\Enums\Severity;
 use App\Enums\ShipmentStatus;
+use App\Enums\TransportMode;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ShipmentFilterRequest;
 use App\Http\Requests\StoreShipmentRequest;
 use App\Http\Requests\UpdateShipmentRequest;
 use App\Models\Carrier;
 use App\Models\Location;
+use App\Models\RouteCorridor;
 use App\Models\Shipment;
 use App\Models\User;
 use App\Services\EtaService;
+use App\Services\RouteService;
 use App\Services\ShipmentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,7 +34,7 @@ class ShipmentController extends Controller
         $filters = $request->validated();
 
         $shipments = Shipment::query()
-            ->with(['customer:id,name', 'carrier', 'origin', 'destination'])
+            ->with(['customer:id,name', 'carrier', 'corridor:id,code,name,status', 'origin', 'destination'])
             ->visibleTo($request->user())
             ->filter($filters)
             ->sorted($filters['sort'] ?? null, $filters['direction'] ?? null)
@@ -44,6 +47,7 @@ class ShipmentController extends Controller
             'carriers' => Carrier::orderBy('name')->pluck('name', 'id'),
             'locations' => Location::orderBy('name')->pluck('name', 'id'),
             'statuses' => ShipmentStatus::cases(),
+            'modes' => TransportMode::cases(),
         ]);
     }
 
@@ -61,12 +65,12 @@ class ShipmentController extends Controller
         return redirect()->route('shipments.show', $shipment)->with('status', 'Shipment created.');
     }
 
-    public function show(Request $request, Shipment $shipment, EtaService $eta)
+    public function show(Request $request, Shipment $shipment, EtaService $eta, RouteService $routes)
     {
         Gate::authorize('view', $shipment);
 
         $user = $request->user();
-        $shipment->load(['customer', 'carrier', 'origin', 'destination', 'items']);
+        $shipment->load(['customer', 'carrier', 'corridor.detourCorridor', 'origin', 'destination', 'items']);
         $timeline = $shipment->timeline()->with(['location', 'creator:id,name'])->get();
 
         return view('shipments.show', [
@@ -75,7 +79,8 @@ class ShipmentController extends Controller
             'exceptions' => $shipment->exceptions()->latest('detected_at')->get(),
             'eta' => $eta->calculate($shipment),
             'locations' => $user->isStaff() ? Location::orderBy('name')->pluck('name', 'id') : collect(),
-            'mapData' => $this->mapData($shipment, $timeline),
+            'mapData' => $routes->resolveShipmentRoute($shipment, $timeline),
+            'sharedShipments' => $routes->sharedShipments($shipment, $user),
             'canManage' => $user->can('update', $shipment),
             'canManageExceptions' => $user->can('manageExceptions', $shipment),
             'exceptionTypes' => ExceptionType::cases(),
@@ -114,34 +119,8 @@ class ShipmentController extends Controller
             'customers' => User::where('role', 'customer')->orderBy('name')->pluck('name', 'id'),
             'carriers' => Carrier::where('is_active', true)->orderBy('name')->pluck('name', 'id'),
             'locations' => Location::orderBy('name')->pluck('name', 'id'),
-        ];
-    }
-
-    private function mapData(Shipment $shipment, $timeline): array
-    {
-        return [
-            'origin' => [
-                'name' => $shipment->origin->name,
-                'lat' => $shipment->origin->latitude,
-                'lng' => $shipment->origin->longitude,
-            ],
-            'destination' => [
-                'name' => $shipment->destination->name,
-                'lat' => $shipment->destination->latitude,
-                'lng' => $shipment->destination->longitude,
-            ],
-            'points' => $timeline
-                ->filter(fn ($e) => $e->latitude !== null && $e->longitude !== null && ! $e->is_exception)
-                ->map(fn ($e) => [
-                    'lat' => $e->latitude,
-                    'lng' => $e->longitude,
-                    'status' => $e->status?->label(),
-                    'time' => $e->occurred_at->format('Y-m-d H:i').' UTC',
-                    'location' => $e->location?->name,
-                    'description' => $e->description,
-                ])
-                ->values()
-                ->all(),
+            'modes' => TransportMode::options(),
+            'corridors' => RouteCorridor::orderBy('name')->pluck('name', 'id'),
         ];
     }
 }

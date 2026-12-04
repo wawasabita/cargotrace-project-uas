@@ -34,6 +34,28 @@
             <div><dt class="text-slate-500">Customer</dt><dd>{{ $shipment->customer->name }}</dd></div>
             <div><dt class="text-slate-500">Carrier</dt><dd>{{ $shipment->carrier->name }}</dd></div>
             <div><dt class="text-slate-500">Reference</dt><dd>{{ $shipment->reference_number ?? '-' }}</dd></div>
+            <div>
+                <dt class="text-slate-500">Transport mode</dt>
+                <dd class="inline-flex items-center gap-1.5">
+                    <x-mode-icon :mode="$shipment->resolvedTransportMode()" />
+                    <span>{{ $shipment->resolvedTransportMode()->label() }}</span>
+                </dd>
+            </div>
+            <div>
+                <dt class="text-slate-500">{{ $shipment->resolvedTransportMode()->vehicleLabel() }}</dt>
+                <dd>{{ $shipment->vehicle_name ?? '-' }}@if($shipment->voyage_number) <span class="text-slate-500">({{ $shipment->voyage_number }})</span>@endif</dd>
+            </div>
+            <div>
+                <dt class="text-slate-500">Route corridor</dt>
+                <dd>
+                    @if($shipment->corridor)
+                        <span>{{ $shipment->corridor->name }}</span>
+                        <span class="ml-1"><x-status-badge :status="$shipment->corridor->status" /></span>
+                    @else
+                        <span>Direct / standard</span>
+                    @endif
+                </dd>
+            </div>
             <div><dt class="text-slate-500">Origin</dt><dd>{{ $shipment->origin->name }}</dd></div>
             <div><dt class="text-slate-500">Destination</dt><dd>{{ $shipment->destination->name }}</dd></div>
             <div><dt class="text-slate-500">Cargo type</dt><dd>{{ $shipment->cargo_type }}</dd></div>
@@ -70,8 +92,49 @@
 </div>
 
 <div class="mt-4 rounded-lg border border-slate-200 bg-white p-4">
-    <h2 class="mb-3 font-semibold">Route map</h2>
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-semibold">Route map</h2>
+        @if($mapData['active_corridor'])
+            <div class="text-xs text-slate-500">
+                Active lane: <span class="font-medium text-slate-700">{{ $mapData['active_corridor']['name'] }}</span>
+            </div>
+        @endif
+    </div>
+    @if($mapData['corridor_advisory'])
+        <div class="mb-3 rounded-md border px-3 py-2 text-xs {{ $mapData['is_detoured'] ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-amber-200 bg-amber-50 text-amber-900' }}">
+            {{ $mapData['corridor_advisory'] }}
+        </div>
+    @endif
     <div id="map" class="h-96 rounded-md"></div>
+
+    @if($sharedShipments->isNotEmpty())
+        <div class="mt-4 border-t border-slate-100 pt-3">
+            <h3 class="mb-2 text-sm font-semibold text-slate-700">Other shipments on this corridor</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="text-slate-500">
+                        <tr><th class="py-1.5">Shipment</th><th>Mode / Vehicle</th><th>Carrier</th><th>Route</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach($sharedShipments as $peer)
+                        <tr class="border-t border-slate-100">
+                            <td class="py-1.5"><a href="{{ route('shipments.show', $peer) }}" class="font-medium text-sky-700 underline">{{ $peer->shipment_number }}</a></td>
+                            <td class="py-1.5">
+                                <span class="inline-flex items-center gap-1">
+                                    <x-mode-icon :mode="$peer->resolvedTransportMode()" class="h-3.5 w-3.5 text-slate-500" />
+                                    <span>{{ $peer->vehicle_name ?? $peer->resolvedTransportMode()->shortLabel() }}</span>
+                                </span>
+                            </td>
+                            <td>{{ $peer->carrier->name }}</td>
+                            <td>{{ $peer->origin->name }} → {{ $peer->destination->name }}</td>
+                            <td><x-status-badge :status="$peer->status" /></td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
 </div>
 
 <div class="mt-4 grid gap-4 lg:grid-cols-3">
@@ -101,6 +164,14 @@
                 <x-select name="status" label="New status" :options="collect($shipment->status->allowedNext())->mapWithKeys(fn ($s) => [$s->value => $s->label()])" placeholder="No status change (checkpoint)" :required="false" />
                 <x-field name="occurred_at" label="Occurred at (UTC)" type="datetime-local" :value="now()->format('Y-m-d\TH:i')" />
                 <x-select name="location_id" label="Location" :options="$locations" placeholder="Select location" :required="false" />
+                <div>
+                    <label for="trackGeoQuery" class="mb-1 block text-xs font-medium text-slate-500">Coordinate lookup (optional)</label>
+                    <div class="flex gap-2">
+                        <input id="trackGeoQuery" type="text" placeholder="e.g. Suez Canal or Colombo" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs focus:border-sky-500 focus:outline-none">
+                        <button type="button" id="trackGeoBtn" class="shrink-0 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-100">Lookup</button>
+                    </div>
+                    <div id="trackGeoMsg" class="mt-1 text-xs text-slate-500"></div>
+                </div>
                 <div class="grid grid-cols-2 gap-2">
                     <x-field name="latitude" label="Latitude" type="number" step="any" :required="false" />
                     <x-field name="longitude" label="Longitude" type="number" step="any" :required="false" />
@@ -163,36 +234,47 @@
 <script>
     const mapData = @json($mapData);
 
-    const map = L.map('map');
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
-
-    const bounds = [];
-
-    function addMarker(lat, lng, color, radius, html) {
-        const marker = L.circleMarker([lat, lng], { color: color, fillColor: color, fillOpacity: 0.9, radius: radius }).addTo(map);
-        marker.bindPopup(html);
-        bounds.push([lat, lng]);
-    }
-
-    addMarker(mapData.origin.lat, mapData.origin.lng, '#059669', 9, '<strong>Origin</strong><br>' + mapData.origin.name);
-    addMarker(mapData.destination.lat, mapData.destination.lng, '#dc2626', 9, '<strong>Destination</strong><br>' + mapData.destination.name);
-
-    const path = [];
-    mapData.points.forEach((p) => {
-        path.push([p.lat, p.lng]);
-        const place = p.location ? p.location + '<br>' : '';
-        const note = p.description ? '<br>' + p.description : '';
-        addMarker(p.lat, p.lng, '#0284c7', 5, '<strong>' + (p.status || 'Update') + '</strong><br>' + p.time + '<br>' + place + note);
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.CargoTraceMaps) {
+            window.CargoTraceMaps.initShipmentMap('map', mapData);
+        }
     });
 
-    if (path.length > 1) {
-        L.polyline(path, { color: '#0284c7', weight: 3, opacity: 0.6 }).addTo(map);
-    }
+    const trackGeoBtn = document.getElementById('trackGeoBtn');
+    if (trackGeoBtn) {
+        trackGeoBtn.addEventListener('click', () => {
+            const queryInput = document.getElementById('trackGeoQuery');
+            const msgEl = document.getElementById('trackGeoMsg');
+            let q = queryInput.value.trim();
 
-    map.fitBounds(bounds, { padding: [30, 30] });
+            if (!q) {
+                const locSelect = document.getElementById('location_id');
+                if (locSelect && locSelect.value && locSelect.selectedIndex > 0) {
+                    q = locSelect.options[locSelect.selectedIndex].text.trim();
+                }
+            }
+
+            if (q.length < 3) {
+                msgEl.textContent = 'Enter a place name or select a location first.';
+                return;
+            }
+
+            msgEl.textContent = 'Looking up coordinates...';
+            fetch(@json(route('geocode')) + '?q=' + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } })
+                .then((res) => res.json().then((body) => ({ ok: res.ok, body })))
+                .then(({ ok, body }) => {
+                    if (!ok || !body.data || !body.data.length) {
+                        msgEl.textContent = body.message || 'No matching coordinates found.';
+                        return;
+                    }
+                    const first = body.data[0];
+                    document.getElementById('latitude').value = first.latitude;
+                    document.getElementById('longitude').value = first.longitude;
+                    msgEl.textContent = 'Filled from: ' + first.name;
+                })
+                .catch(() => { msgEl.textContent = 'Coordinate lookup failed.'; });
+        });
+    }
 
     const weatherBox = document.getElementById('weather');
     fetch(@json(route('shipments.weather', $shipment)), { headers: { 'Accept': 'application/json' } })
@@ -203,11 +285,26 @@
                 return;
             }
             const w = body.data;
-            weatherBox.innerHTML = '<div class="text-lg font-semibold">' + w.condition + '</div>' +
-                '<div>Temperature: ' + w.temperature_c + ' °C</div>' +
-                '<div>Wind: ' + w.wind_speed_kmh + ' km/h</div>' +
-                '<div>Precipitation: ' + w.precipitation_mm + ' mm</div>' +
-                '<div class="mt-2 text-xs text-slate-400">' + body.message + '</div>';
+            weatherBox.replaceChildren();
+            const heading = document.createElement('div');
+            heading.className = 'text-lg font-semibold';
+            heading.textContent = w.condition;
+            weatherBox.appendChild(heading);
+
+            [
+                'Temperature: ' + w.temperature_c + ' °C',
+                'Wind: ' + w.wind_speed_kmh + ' km/h',
+                'Precipitation: ' + w.precipitation_mm + ' mm',
+            ].forEach((line) => {
+                const row = document.createElement('div');
+                row.textContent = line;
+                weatherBox.appendChild(row);
+            });
+
+            const note = document.createElement('div');
+            note.className = 'mt-2 text-xs text-slate-400';
+            note.textContent = body.message;
+            weatherBox.appendChild(note);
         })
         .catch(() => { weatherBox.textContent = 'Weather is currently unavailable.'; });
 </script>

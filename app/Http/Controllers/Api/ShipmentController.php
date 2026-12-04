@@ -9,14 +9,18 @@ use App\Http\Requests\UpdateShipmentRequest;
 use App\Http\Resources\ShipmentResource;
 use App\Models\Shipment;
 use App\Services\EtaService;
+use App\Services\RouteService;
 use App\Services\ShipmentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class ShipmentController extends Controller
 {
-    public function __construct(private ShipmentService $shipments, private EtaService $eta)
-    {
+    public function __construct(
+        private ShipmentService $shipments,
+        private EtaService $eta,
+        private RouteService $routes,
+    ) {
     }
 
     public function index(ShipmentFilterRequest $request)
@@ -24,7 +28,7 @@ class ShipmentController extends Controller
         $filters = $request->validated();
 
         $paginator = Shipment::query()
-            ->with(['customer:id,name', 'carrier', 'origin', 'destination'])
+            ->with(['customer:id,name', 'carrier', 'corridor:id,code,name,status', 'origin', 'destination'])
             ->visibleTo($request->user())
             ->filter($filters)
             ->sorted($filters['sort'] ?? null, $filters['direction'] ?? null)
@@ -37,7 +41,7 @@ class ShipmentController extends Controller
     public function store(StoreShipmentRequest $request)
     {
         $shipment = $this->shipments->create($request->validated(), $request->user());
-        $shipment->load(['customer', 'carrier', 'origin', 'destination', 'items']);
+        $shipment->load(['customer', 'carrier', 'corridor.detourCorridor', 'origin', 'destination', 'items']);
 
         return (new ShipmentResource($shipment))->response()->setStatusCode(201);
     }
@@ -46,12 +50,13 @@ class ShipmentController extends Controller
     {
         Gate::authorize('view', $shipment);
 
-        $shipment->load(['customer', 'carrier', 'origin', 'destination', 'items']);
+        $shipment->load(['customer', 'carrier', 'corridor.detourCorridor', 'origin', 'destination', 'items']);
 
         return (new ShipmentResource($shipment))->additional([
             'meta' => [
                 'current_location' => $shipment->currentLocation(),
                 'eta' => $this->eta->calculate($shipment),
+                'route' => $this->routes->resolveShipmentRoute($shipment),
             ],
         ]);
     }
@@ -59,7 +64,7 @@ class ShipmentController extends Controller
     public function update(UpdateShipmentRequest $request, Shipment $shipment)
     {
         $shipment = $this->shipments->update($shipment, $request->validated(), $request->user());
-        $shipment->load(['customer', 'carrier', 'origin', 'destination', 'items']);
+        $shipment->load(['customer', 'carrier', 'corridor.detourCorridor', 'origin', 'destination', 'items']);
 
         return new ShipmentResource($shipment);
     }

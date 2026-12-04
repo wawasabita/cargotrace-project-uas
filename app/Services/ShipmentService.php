@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\ShipmentStatus;
+use App\Enums\TransportMode;
 use App\Models\Shipment;
 use App\Models\User;
 use Illuminate\Support\Arr;
@@ -22,6 +23,7 @@ class ShipmentService
     {
         return DB::transaction(function () use ($data, $actor) {
             $shipment = new Shipment(Arr::except($data, ['items']));
+            $shipment->transport_mode ??= TransportMode::Sea;
             $shipment->shipment_number = $this->generateNumber();
             $shipment->status = ShipmentStatus::Created;
             $shipment->estimated_arrival_at = $shipment->expected_arrival_at;

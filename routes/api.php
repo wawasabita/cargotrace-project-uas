@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CarrierController;
+use App\Http\Controllers\Api\CorridorController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ExceptionController;
 use App\Http\Controllers\Api\GeoController;
@@ -28,6 +29,9 @@ Route::name('api.')->group(function () {
 
         Route::get('carriers', [CarrierController::class, 'index']);
         Route::post('carriers', [CarrierController::class, 'store']);
+        Route::get('corridors', [CorridorController::class, 'index']);
+        Route::post('corridors', [CorridorController::class, 'store']);
+        Route::patch('corridors/{corridor}', [CorridorController::class, 'update']);
         Route::get('locations', [LocationController::class, 'index']);
         Route::post('locations', [LocationController::class, 'store']);
 

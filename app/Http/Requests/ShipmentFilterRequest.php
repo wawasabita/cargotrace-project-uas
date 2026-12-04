@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\ShipmentStatus;
+use App\Enums\TransportMode;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,6 +19,7 @@ class ShipmentFilterRequest extends FormRequest
         return [
             'q' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::enum(ShipmentStatus::class)],
+            'transport_mode' => ['nullable', Rule::enum(TransportMode::class)],
             'carrier_id' => ['nullable', 'integer'],
             'origin_id' => ['nullable', 'integer'],
             'destination_id' => ['nullable', 'integer'],
