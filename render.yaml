@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: cargotrace
+    runtime: docker
+    plan: free
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: CargoTrace
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        fromDatabase:
+          name: cargotrace-db
+          property: connectionString
+      - key: CARGOTRACE_GROUP_NAME
+        value: Group A
+      - key: CARGOTRACE_GROUP_ROUTE
+        value: Southeast Asia to Europe
+      - key: CARGOTRACE_GROUP_MAIN_EXCEPTION
+        value: CUSTOMS_HOLD
+      - key: CARGOTRACE_GROUP_KPI
+        value: On-time delivery rate
+      - key: CARGOTRACE_DELAY_LOW_MAX_HOURS
+        value: "6"
+      - key: CARGOTRACE_DELAY_THRESHOLD_HOURS
+        value: "24"
+      - key: CARGOTRACE_AUTO_SEED
+        value: "true"
+
+databases:
+  - name: cargotrace-db
+    plan: free
