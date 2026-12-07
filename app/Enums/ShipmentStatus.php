@@ -34,7 +34,7 @@ enum ShipmentStatus: string
 
     public function label(): string
     {
-        return ucwords(strtolower(str_replace('_', ' ', $this->value)));
+        return __(ucwords(strtolower(str_replace('_', ' ', $this->value))));
     }
 
     public static function values(): array

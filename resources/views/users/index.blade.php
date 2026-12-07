@@ -1,11 +1,11 @@
 @extends('layouts.app')
-@section('title', 'Users')
+@section('title', __('Users'))
 @section('content')
-<h1 class="mb-4 text-2xl font-bold">Users</h1>
+<h1 class="mb-4 text-2xl font-bold">{{ __('Users') }}</h1>
 <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
     <table class="w-full text-left text-sm">
         <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-            <tr><th class="px-4 py-3">Name</th><th>Email</th><th>Role</th><th></th></tr>
+            <tr><th class="px-4 py-3">{{ __('Name') }}</th><th>{{ __('Email') }}</th><th>{{ __('Role') }}</th><th></th></tr>
         </thead>
         <tbody>
         @foreach($users as $user)
@@ -14,7 +14,7 @@
                 <td>{{ $user->email }}</td>
                 <td colspan="2">
                     @if($user->id === auth()->id())
-                        <span class="text-slate-500">{{ $user->role->label() }} (you)</span>
+                        <span class="text-slate-500">{{ $user->role->label() }} ({{ __('you') }})</span>
                     @else
                         <form method="POST" action="{{ route('users.update', $user) }}" class="flex items-center gap-2">
                             @csrf @method('PATCH')
@@ -23,7 +23,7 @@
                                     <option value="{{ $role->value }}" @selected($user->role === $role)>{{ $role->label() }}</option>
                                 @endforeach
                             </select>
-                            <button type="submit" class="rounded-md border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100">Save</button>
+                            <button type="submit" class="rounded-md border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100">{{ __('Save') }}</button>
                         </form>
                     @endif
                 </td>

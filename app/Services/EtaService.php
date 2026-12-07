@@ -73,7 +73,7 @@ class EtaService
                 'is_delayed' => false,
                 'delay_hours' => 0.0,
                 'severity' => null,
-                'reason' => 'No arrival time to compare, so no delay is calculated.',
+                'reason' => __('No arrival time to compare, so no delay is calculated.'),
                 'values' => $values,
             ];
         }
@@ -86,7 +86,7 @@ class EtaService
                 'is_delayed' => false,
                 'delay_hours' => 0.0,
                 'severity' => null,
-                'reason' => 'Arrival is on or before the expected arrival time.',
+                'reason' => __('Arrival is on or before the expected arrival time.'),
                 'values' => $values,
             ];
         }
@@ -95,12 +95,14 @@ class EtaService
             'is_delayed' => true,
             'delay_hours' => $hours,
             'severity' => $severity->value,
-            'reason' => sprintf(
-                'Arrival is %.2f hours later than expected. Severity %s (LOW up to %s h, MEDIUM up to %s h, HIGH above).',
-                $hours,
-                $severity->value,
-                rtrim(rtrim(number_format($lowMax, 2, '.', ''), '0'), '.'),
-                rtrim(rtrim(number_format($threshold, 2, '.', ''), '0'), '.')
+            'reason' => __(
+                'Arrival is :hours hours later than expected. Severity :severity (LOW up to :low h, MEDIUM up to :threshold h, HIGH above).',
+                [
+                    'hours' => number_format($hours, 2, '.', ''),
+                    'severity' => __($severity->value),
+                    'low' => rtrim(rtrim(number_format($lowMax, 2, '.', ''), '0'), '.'),
+                    'threshold' => rtrim(rtrim(number_format($threshold, 2, '.', ''), '0'), '.'),
+                ]
             ),
             'values' => $values,
         ];

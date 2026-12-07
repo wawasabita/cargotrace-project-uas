@@ -183,4 +183,17 @@ class CorridorAndRouteTest extends TestCase
         $this->assertSame(Severity::Medium, $eta->severityFor(30));
         $this->assertSame(Severity::High, $eta->severityFor(31));
     }
+
+    public function test_web_locale_can_switch_to_indonesian_and_back(): void
+    {
+        $admin = $this->makeUser(Role::Admin);
+
+        $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('Total shipments');
+
+        $this->actingAs($admin)->post('/locale', ['locale' => 'id'])->assertRedirect();
+        $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('Total pengiriman');
+
+        $this->actingAs($admin)->post('/locale', ['locale' => 'en'])->assertRedirect();
+        $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('Total shipments');
+    }
 }

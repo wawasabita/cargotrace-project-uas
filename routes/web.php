@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\CarrierController;
 use App\Http\Controllers\Web\CorridorController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\ExceptionController;
+use App\Http\Controllers\Web\LocaleController;
 use App\Http\Controllers\Web\LocationController;
 use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\SettingController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Web\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('dashboard'));
+Route::post('/locale', LocaleController::class)->name('locale.update');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

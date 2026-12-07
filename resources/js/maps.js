@@ -42,13 +42,20 @@ function colorForShipment(s) {
     return '#0369a1';
 }
 
+function t(key, fallback) {
+    return (window.CargoTraceI18n && window.CargoTraceI18n[key]) || fallback;
+}
+
 function buildPopupHtml(s) {
     const vehicle = s.vehicle_name
         ? escapeHtml(s.vehicle_name) + (s.voyage_number ? ' (' + escapeHtml(s.voyage_number) + ')' : '')
         : escapeHtml(s.carrier_name || '');
 
-    const corridor = s.active_corridor ? escapeHtml(s.active_corridor.name) : 'Direct route';
-    const laneNote = s.lane_count > 1 ? ' · Lane ' + s.lane_index + ' of ' + s.lane_count : '';
+    const corridor = s.active_corridor ? escapeHtml(s.active_corridor.name) : escapeHtml(t('directRoute', 'Direct route'));
+    const laneNote =
+        s.lane_count > 1
+            ? ' · ' + escapeHtml(t('laneOf', 'Lane :idx of :count').replace(':idx', s.lane_index).replace(':count', s.lane_count))
+            : '';
     const detourNote = s.corridor_advisory
         ? '<div style="margin-top:4px;color:#b45309;font-size:11px;">' + escapeHtml(s.corridor_advisory) + '</div>'
         : '';
@@ -190,8 +197,8 @@ export function initShipmentMap(elementId, mapData) {
             opacity: 0.6,
             dashArray: '6, 6',
         }).addTo(map);
-        const blockedName = mapData.assigned_corridor ? escapeHtml(mapData.assigned_corridor.name) : 'Blocked lane';
-        blockedLine.bindPopup('<strong>Blocked corridor</strong><br>' + blockedName);
+        const blockedName = mapData.assigned_corridor ? escapeHtml(mapData.assigned_corridor.name) : escapeHtml(t('blockedCorridor', 'Blocked corridor'));
+        blockedLine.bindPopup('<strong>' + escapeHtml(t('blockedCorridor', 'Blocked corridor')) + '</strong><br>' + blockedName);
         mapData.blocked_coordinates.forEach((pt) => bounds.push(pt));
     }
 
@@ -221,10 +228,10 @@ export function initShipmentMap(elementId, mapData) {
     }
 
     if (mapData.origin) {
-        addCircle(mapData.origin.lat, mapData.origin.lng, '#059669', 8, '<strong>Origin</strong><br>' + escapeHtml(mapData.origin.name));
+        addCircle(mapData.origin.lat, mapData.origin.lng, '#059669', 8, '<strong>' + escapeHtml(t('origin', 'Origin')) + '</strong><br>' + escapeHtml(mapData.origin.name));
     }
     if (mapData.destination) {
-        addCircle(mapData.destination.lat, mapData.destination.lng, '#dc2626', 8, '<strong>Destination</strong><br>' + escapeHtml(mapData.destination.name));
+        addCircle(mapData.destination.lat, mapData.destination.lng, '#dc2626', 8, '<strong>' + escapeHtml(t('destination', 'Destination')) + '</strong><br>' + escapeHtml(mapData.destination.name));
     }
 
     const trail = [];
@@ -237,7 +244,7 @@ export function initShipmentMap(elementId, mapData) {
             p.lng,
             '#0284c7',
             5,
-            '<strong>' + escapeHtml(p.status || 'Update') + '</strong><br>' + escapeHtml(p.time) + '<br>' + place + note
+            '<strong>' + escapeHtml(p.status || t('update', 'Update')) + '</strong><br>' + escapeHtml(p.time) + '<br>' + place + note
         );
     });
 

@@ -1,16 +1,16 @@
 @extends('layouts.app')
-@section('title', 'Locations')
+@section('title', __('Locations'))
 @section('content')
-<h1 class="mb-4 text-2xl font-bold">Locations</h1>
+<h1 class="mb-4 text-2xl font-bold">{{ __('Locations') }}</h1>
 
 @can('manage-master-data')
     <div class="mb-6 rounded-lg border border-slate-200 bg-white p-4">
         <div class="mb-4 flex flex-wrap items-end gap-2">
             <div class="grow">
-                <label for="geoQuery" class="mb-1 block text-sm font-medium text-slate-700">Find coordinates (OpenStreetMap Nominatim)</label>
-                <input id="geoQuery" type="text" placeholder="e.g. Port of Rotterdam" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+                <label for="geoQuery" class="mb-1 block text-sm font-medium text-slate-700">{{ __('Find coordinates (OpenStreetMap Nominatim)') }}</label>
+                <input id="geoQuery" type="text" placeholder="{{ __('e.g. Port of Rotterdam') }}" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
             </div>
-            <button type="button" id="geoSearch" class="rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-100">Search</button>
+            <button type="button" id="geoSearch" class="rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-100">{{ __('Search') }}</button>
         </div>
         <ul id="geoResults" class="mb-4 space-y-1 text-sm"></ul>
 
@@ -18,13 +18,13 @@
             @csrf
             <x-field name="name" label="Name" />
             <x-field name="code" label="Code" />
-            <x-select name="type" label="Type" :options="['port' => 'Port', 'airport' => 'Airport', 'warehouse' => 'Warehouse', 'hub' => 'Hub']" />
+            <x-select name="type" label="Type" :options="['port' => __('Port'), 'airport' => __('Airport'), 'warehouse' => __('Warehouse'), 'hub' => __('Hub')]" />
             <x-field name="city" label="City" />
             <x-field name="country" label="Country" />
             <x-field name="latitude" label="Latitude" type="number" step="any" />
             <x-field name="longitude" label="Longitude" type="number" step="any" />
             <div class="flex items-end">
-                <button type="submit" class="w-full rounded-md bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800">Add location</button>
+                <button type="submit" class="w-full rounded-md bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800">{{ __('Add location') }}</button>
             </div>
         </form>
     </div>
@@ -33,23 +33,23 @@
 <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
     <table class="w-full text-left text-sm">
         <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-            <tr><th class="px-4 py-3">Name</th><th>Code</th><th>Type</th><th>City</th><th>Country</th><th>Coordinates</th><th></th></tr>
+            <tr><th class="px-4 py-3">{{ __('Name') }}</th><th>{{ __('Code') }}</th><th>{{ __('Type') }}</th><th>{{ __('City') }}</th><th>{{ __('Country') }}</th><th>{{ __('Coordinates') }}</th><th></th></tr>
         </thead>
         <tbody>
         @foreach($locations as $location)
             <tr class="border-t border-slate-100">
                 <td class="px-4 py-3 font-medium">{{ $location->name }}</td>
                 <td>{{ $location->code }}</td>
-                <td>{{ ucfirst($location->type) }}</td>
+                <td>{{ __(ucfirst($location->type)) }}</td>
                 <td>{{ $location->city }}</td>
                 <td>{{ $location->country }}</td>
                 <td>{{ $location->latitude }}, {{ $location->longitude }}</td>
                 <td class="space-x-2 whitespace-nowrap">
                     @can('manage-master-data')
-                        <a href="{{ route('locations.edit', $location) }}" class="text-sky-700 underline">Edit</a>
-                        <form method="POST" action="{{ route('locations.destroy', $location) }}" class="inline" onsubmit="return confirm('Delete this location?')">
+                        <a href="{{ route('locations.edit', $location) }}" class="text-sky-700 underline">{{ __('Edit') }}</a>
+                        <form method="POST" action="{{ route('locations.destroy', $location) }}" class="inline" onsubmit="return confirm(@json(__('Delete this location?')))">
                             @csrf @method('DELETE')
-                            <button type="submit" class="text-rose-700 underline">Delete</button>
+                            <button type="submit" class="text-rose-700 underline">{{ __('Delete') }}</button>
                         </form>
                     @endcan
                 </td>
@@ -65,26 +65,33 @@
 @push('scripts')
 <script>
     const geoResults = document.getElementById('geoResults');
+    const geoI18n = {
+        minChars: @json(__('Type at least 3 characters.')),
+        searching: @json(__('Searching...')),
+        failed: @json(__('Geocoding failed.')),
+        noResults: @json(__('No results.')),
+        unavailable: @json(__('Geocoding service is unavailable.')),
+    };
 
     document.getElementById('geoSearch').addEventListener('click', () => {
         const query = document.getElementById('geoQuery').value.trim();
         geoResults.innerHTML = '';
         if (query.length < 3) {
-            geoResults.innerHTML = '<li class="text-slate-500">Type at least 3 characters.</li>';
+            geoResults.innerHTML = '<li class="text-slate-500">' + geoI18n.minChars + '</li>';
             return;
         }
-        geoResults.innerHTML = '<li class="text-slate-500">Searching...</li>';
+        geoResults.innerHTML = '<li class="text-slate-500">' + geoI18n.searching + '</li>';
 
         fetch(@json(route('geocode')) + '?q=' + encodeURIComponent(query), { headers: { 'Accept': 'application/json' } })
             .then((response) => response.json().then((body) => ({ ok: response.ok, body: body })))
             .then(({ ok, body }) => {
                 geoResults.innerHTML = '';
                 if (!ok) {
-                    geoResults.innerHTML = '<li class="text-rose-600">' + (body.message || 'Geocoding failed.') + '</li>';
+                    geoResults.innerHTML = '<li class="text-rose-600">' + (body.message || geoI18n.failed) + '</li>';
                     return;
                 }
                 if (!body.data.length) {
-                    geoResults.innerHTML = '<li class="text-slate-500">' + (body.message || 'No results.') + '</li>';
+                    geoResults.innerHTML = '<li class="text-slate-500">' + (body.message || geoI18n.noResults) + '</li>';
                     return;
                 }
                 body.data.forEach((place) => {
@@ -101,7 +108,7 @@
                     geoResults.appendChild(item);
                 });
             })
-            .catch(() => { geoResults.innerHTML = '<li class="text-rose-600">Geocoding service is unavailable.</li>'; });
+            .catch(() => { geoResults.innerHTML = '<li class="text-rose-600">' + geoI18n.unavailable + '</li>'; });
     });
 </script>
 @endpush

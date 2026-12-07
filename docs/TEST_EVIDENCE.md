@@ -20,6 +20,7 @@ PASS  Tests\Unit\ExampleTest
   ✓ api shipment creation supports transport mode and corridor
   ✓ corridor web and api rbac
   ✓ admin can update delay thresholds
+  ✓ web locale can switch to indonesian and back
 
    PASS  Tests\Feature\DashboardTest
   ✓ metrics come from the database
@@ -97,7 +98,7 @@ PASS  Tests\Unit\ExampleTest
   ✓ admin pages render and role can be changed
   ✓ notification can only be read by its owner
 
-  Tests:    72 passed (302 assertions)
+  Tests:    73 passed (310 assertions)
 ```
 
 Coverage by area: authentication and registration, multi-modal transport and route corridor detours, parallel lane separation, shipment CRUD and validation, authorization per role (including customer isolation and 403/401 cases), status transitions, tracking history and chronology, ETA/delay rules and runtime threshold settings, exception lifecycle, dashboard metrics, external API success/empty/error/timeout, web pages per role, seeder consistency.

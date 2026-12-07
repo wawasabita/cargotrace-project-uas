@@ -1,8 +1,8 @@
 @extends('layouts.app')
 @php($editing = $shipment->exists)
-@section('title', $editing ? 'Edit shipment' : 'New shipment')
+@section('title', $editing ? __('Edit shipment') : __('New shipment'))
 @section('content')
-<h1 class="mb-4 text-2xl font-bold">{{ $editing ? 'Edit '.$shipment->shipment_number : 'New shipment' }}</h1>
+<h1 class="mb-4 text-2xl font-bold">{{ $editing ? __('Edit').' '.$shipment->shipment_number : __('New shipment') }}</h1>
 
 <form method="POST" action="{{ $editing ? route('shipments.update', $shipment) : route('shipments.store') }}"
       class="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
@@ -29,16 +29,16 @@
     @unless($editing)
         <div>
             <div class="mb-2 flex items-center justify-between">
-                <h2 class="font-semibold">Items</h2>
-                <button type="button" id="addItem" class="rounded-md border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100">Add item</button>
+                <h2 class="font-semibold">{{ __('Items') }}</h2>
+                <button type="button" id="addItem" class="rounded-md border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100">{{ __('Add item') }}</button>
             </div>
             <div id="items" class="space-y-2">
                 @foreach(old('items', [['description' => '', 'quantity' => 1, 'weight_kg' => '']]) as $i => $item)
                     <div class="item-row grid gap-2 md:grid-cols-[2fr_1fr_1fr_auto]">
-                        <input name="items[{{ $i }}][description]" value="{{ $item['description'] ?? '' }}" placeholder="Description" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-                        <input name="items[{{ $i }}][quantity]" type="number" min="1" value="{{ $item['quantity'] ?? 1 }}" placeholder="Qty" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-                        <input name="items[{{ $i }}][weight_kg]" type="number" step="0.01" min="0" value="{{ $item['weight_kg'] ?? '' }}" placeholder="Weight kg" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-                        <button type="button" class="removeItem rounded-md border border-rose-200 px-3 text-sm text-rose-700 hover:bg-rose-50">Remove</button>
+                        <input name="items[{{ $i }}][description]" value="{{ $item['description'] ?? '' }}" placeholder="{{ __('Description') }}" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
+                        <input name="items[{{ $i }}][quantity]" type="number" min="1" value="{{ $item['quantity'] ?? 1 }}" placeholder="{{ __('Qty') }}" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
+                        <input name="items[{{ $i }}][weight_kg]" type="number" step="0.01" min="0" value="{{ $item['weight_kg'] ?? '' }}" placeholder="{{ __('Weight kg') }}" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
+                        <button type="button" class="removeItem rounded-md border border-rose-200 px-3 text-sm text-rose-700 hover:bg-rose-50">{{ __('Remove') }}</button>
                     </div>
                 @endforeach
             </div>
@@ -46,8 +46,8 @@
     @endunless
 
     <div class="flex gap-2">
-        <button type="submit" class="rounded-md bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800">{{ $editing ? 'Save changes' : 'Create shipment' }}</button>
-        <a href="{{ $editing ? route('shipments.show', $shipment) : route('shipments.index') }}" class="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-100">Cancel</a>
+        <button type="submit" class="rounded-md bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800">{{ $editing ? __('Save changes') : __('Create shipment') }}</button>
+        <a href="{{ $editing ? route('shipments.show', $shipment) : route('shipments.index') }}" class="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-100">{{ __('Cancel') }}</a>
     </div>
 </form>
 @endsection
@@ -62,7 +62,7 @@
         const row = itemsBox.querySelector('.item-row').cloneNode(true);
         row.querySelectorAll('input').forEach((input) => {
             input.name = input.name.replace(/items\[\d+\]/, 'items[' + nextIndex + ']');
-            input.value = input.type === 'number' && input.placeholder === 'Qty' ? 1 : '';
+            input.value = input.name.includes('[quantity]') ? 1 : '';
         });
         itemsBox.appendChild(row);
         nextIndex++;

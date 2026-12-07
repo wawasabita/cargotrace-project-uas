@@ -12,40 +12,40 @@ enum TransportMode: string
     public function label(): string
     {
         return match ($this) {
-            self::Sea => 'Sea Freight',
-            self::Air => 'Air Freight',
-            self::Land => 'Road Freight',
-            self::Multimodal => 'Multimodal',
+            self::Sea => __('Sea Freight'),
+            self::Air => __('Air Freight'),
+            self::Land => __('Road Freight'),
+            self::Multimodal => __('Multimodal'),
         };
     }
 
     public function shortLabel(): string
     {
         return match ($this) {
-            self::Sea => 'Sea',
-            self::Air => 'Air',
-            self::Land => 'Road',
-            self::Multimodal => 'Multi',
+            self::Sea => __('Sea'),
+            self::Air => __('Air'),
+            self::Land => __('Road'),
+            self::Multimodal => __('Multi'),
         };
     }
 
     public function vehicleLabel(): string
     {
         return match ($this) {
-            self::Sea => 'Vessel',
-            self::Air => 'Aircraft',
-            self::Land => 'Truck / Fleet',
-            self::Multimodal => 'Carrier Unit',
+            self::Sea => __('Vessel'),
+            self::Air => __('Aircraft'),
+            self::Land => __('Truck / Fleet'),
+            self::Multimodal => __('Carrier Unit'),
         };
     }
 
     public function referenceLabel(): string
     {
         return match ($this) {
-            self::Sea => 'Voyage',
-            self::Air => 'Flight',
-            self::Land => 'Trip',
-            self::Multimodal => 'Ref',
+            self::Sea => __('Voyage'),
+            self::Air => __('Flight'),
+            self::Land => __('Trip'),
+            self::Multimodal => __('Ref'),
         };
     }
 

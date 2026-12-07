@@ -1,11 +1,11 @@
 @extends('layouts.app')
-@section('title', 'Notifications')
+@section('title', __('Notifications'))
 @section('content')
 <div class="mb-4 flex items-center justify-between">
-    <h1 class="text-2xl font-bold">Notifications</h1>
+    <h1 class="text-2xl font-bold">{{ __('Notifications') }}</h1>
     <form method="POST" action="{{ route('notifications.readAll') }}">
         @csrf
-        <button type="submit" class="rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-100">Mark all as read</button>
+        <button type="submit" class="rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-100">{{ __('Mark all as read') }}</button>
     </form>
 </div>
 
@@ -18,19 +18,19 @@
                 <div class="mt-1 text-xs text-slate-400">
                     {{ $notification->created_at->format('Y-m-d H:i') }} UTC
                     @if($notification->shipment)
-                        · <a class="text-sky-700 underline" href="{{ route('shipments.show', $notification->shipment) }}">Open shipment</a>
+                        · <a class="text-sky-700 underline" href="{{ route('shipments.show', $notification->shipment) }}">{{ __('Open shipment') }}</a>
                     @endif
                 </div>
             </div>
             @unless($notification->read_at)
                 <form method="POST" action="{{ route('notifications.read', $notification) }}">
                     @csrf
-                    <button type="submit" class="whitespace-nowrap text-sm text-sky-700 underline">Mark as read</button>
+                    <button type="submit" class="whitespace-nowrap text-sm text-sky-700 underline">{{ __('Mark as read') }}</button>
                 </form>
             @endunless
         </div>
     @empty
-        <p class="text-slate-500">You have no notifications.</p>
+        <p class="text-slate-500">{{ __('You have no notifications.') }}</p>
     @endforelse
 </div>
 <div class="mt-4">{{ $notifications->links() }}</div>

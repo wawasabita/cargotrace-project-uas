@@ -11,9 +11,9 @@ enum CorridorStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Active => 'Active',
-            self::Restricted => 'Restricted',
-            self::Blocked => 'Blocked',
+            self::Active => __('Active'),
+            self::Restricted => __('Restricted'),
+            self::Blocked => __('Blocked'),
         };
     }
 

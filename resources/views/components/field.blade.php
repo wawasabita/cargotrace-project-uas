@@ -1,6 +1,6 @@
 @props(['name', 'label', 'type' => 'text', 'value' => null, 'step' => null, 'required' => true])
 <div>
-    <label for="{{ $name }}" class="mb-1 block text-sm font-medium text-slate-700">{{ $label }}</label>
+    <label for="{{ $name }}" class="mb-1 block text-sm font-medium text-slate-700">{{ __($label) }}</label>
     <input id="{{ $name }}" name="{{ $name }}" type="{{ $type }}" value="{{ old($name, $value) }}"
            @if($step) step="{{ $step }}" @endif
            @required($required)

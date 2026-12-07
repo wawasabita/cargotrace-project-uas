@@ -17,4 +17,4 @@
         default => 'bg-slate-100 text-slate-700',
     };
 @endphp
-<span class="inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $classes }}">{{ str_replace('_', ' ', $value) }}</span>
+<span class="inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $classes }}">{{ __(str_replace('_', ' ', $value)) }}</span>

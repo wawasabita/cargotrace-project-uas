@@ -8,4 +8,4 @@
         default => 'bg-slate-100 text-slate-600',
     };
 @endphp
-<span class="inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $classes }}">{{ $value ?? 'NONE' }}</span>
+<span class="inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $classes }}">{{ __($value ?? 'NONE') }}</span>
