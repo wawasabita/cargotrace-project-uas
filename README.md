@@ -117,7 +117,9 @@ Status codes: 200/201 success, 204 deleted, 401 unauthenticated, 403 forbidden, 
 3. `php artisan migrate --force --seed` (seed only on the first deployment), `npm ci && npm run build`.
 4. `php artisan config:cache route:cache view:cache`.
 
-Live URL and demo account: _add here after deployment_.
+Live URL: https://cargotrace-production-2d6c478c.up.railway.app
+
+Demo accounts (password: `password`): `admin@cargotrace.test` (Administrator), `operator@cargotrace.test` (Operator), `customer@cargotrace.test` (Customer).
 
 ## Security notes
 
