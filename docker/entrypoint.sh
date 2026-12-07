@@ -24,10 +24,22 @@ fi
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
-php artisan migrate --force
+
+attempt=1
+until php artisan migrate --force; do
+    if [ "$attempt" -ge 15 ]; then
+        echo "Database migration failed after 15 attempts." >&2
+        exit 1
+    fi
+    echo "Waiting for database before migrating (attempt ${attempt}/15)..."
+    attempt=$((attempt + 1))
+    sleep 2
+done
 
 if [ "${CARGOTRACE_AUTO_SEED:-true}" = "true" ]; then
     php artisan db:seed --force
 fi
+
+chown -R www-data:www-data storage bootstrap/cache
 
 exec apache2-foreground
