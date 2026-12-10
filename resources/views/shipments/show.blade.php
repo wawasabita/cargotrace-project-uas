@@ -2,7 +2,7 @@
 @section('title', $shipment->shipment_number)
 
 @push('head')
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
 @endpush
 
 @section('content')
@@ -230,7 +230,7 @@
 @endsection
 
 @push('scripts')
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/vendor/leaflet/leaflet.js"></script>
 <script>
     const mapData = @json($mapData);
     window.CargoTraceI18n = {
